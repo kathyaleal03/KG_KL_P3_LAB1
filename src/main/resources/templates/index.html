@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>TecnoGlobal S.A. - Gestión de Empleados</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <style>
+        .card-title { font-size: 2rem; font-weight: bold; }
+        .error-message { color: #dc3545; font-size: 0.875rem; margin-top: 0.25rem; }
+    </style>
+</head>
+<body>
+<div class="container mt-5">
+    <h1 class="mb-4">📊 Sistema de Recursos Humanos - TecnoGlobal</h1>
+
+    <div class="row mb-5">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary mb-3">
+                <div class="card-header">Total de Empleados</div>
+                <div class="card-body">
+                    <h4 class="card-title" id="total-empleados">0</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success mb-3">
+                <div class="card-header">Salario Promedio</div>
+                <div class="card-body">
+                    <h4 class="card-title" id="promedio-salarios">$0.00</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info mb-3">
+                <div class="card-header">Empleados Activos</div>
+                <div class="card-body">
+                    <h4 class="card-title" id="empleados-activos">0</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning mb-3">
+                <div class="card-header">Antigüedad Promedio</div>
+                <div class="card-body">
+                    <h4 class="card-title" id="antiguedad-promedio">0 años</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">Búsqueda y Filtrado</div>
+        <div class="card-body">
+            <form id="form-filtros" class="row g-3">
+                <div class="col-md-4">
+                    <label for="filtroPuesto" class="form-label">Filtrar por Puesto</label>
+                    <select id="filtroPuesto" class="form-select">
+                        <option value="">Todos</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label for="filtroEstado" class="form-label">Filtrar por Estado</label>
+                    <select id="filtroEstado" class="form-select">
+                        <option value="">Todos</option>
+                        <option value="Activo">Activo</option>
+                        <option value="Inactivo">Inactivo</option>
+                    </select>
+                </div>
+                <div class="col-md-4 align-self-end">
+                    <button type="submit" class="btn btn-info w-100">Aplicar Filtros</button>
+                    <button type="button" class="btn btn-secondary w-100 mt-2" onclick="limpiarFiltros()">Limpiar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <h2>Lista de Personal</h2>
+    <button type="button" class="btn btn-primary mb-3" onclick="abrirModalNuevo()">
+        Registrar Nuevo Empleado
+    </button>
+
+    <div class="table-responsive">
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre Completo</th>
+                <th>DUI</th>
+                <th>Puesto</th>
+                <th>Salario</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+            </thead>
+            <tbody id="tabla-empleados-body">
+            <tr>
+                <td colspan="7" class="text-center">Cargando...</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal para Registrar/Editar -->
+<div class="modal fade" id="modalRegistro" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalTitulo">Registrar Nuevo Empleado</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="form-empleado">
+                    <input type="hidden" id="empleado-id">
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="nombre" class="form-label">Nombre *</label>
+                            <input type="text" class="form-control" id="nombre" required>
+                            <div class="error-message" id="error-nombre"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="apellido" class="form-label">Apellido *</label>
+                            <input type="text" class="form-control" id="apellido" required>
+                            <div class="error-message" id="error-apellido"></div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="dui" class="form-label">DUI *</label>
+                            <input type="text" class="form-control" id="dui" placeholder="12345678-9" required>
+                            <div class="error-message" id="error-dui"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="telefono" class="form-label">Teléfono</label>
+                            <input type="text" class="form-control" id="telefono">
+                            <div class="error-message" id="error-telefono"></div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="correo" class="form-label">Correo Electrónico *</label>
+                        <input type="email" class="form-control" id="correo" required>
+                        <div class="error-message" id="error-correo"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="direccion" class="form-label">Dirección</label>
+                        <input type="text" class="form-control" id="direccion">
+                        <div class="error-message" id="error-direccion"></div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="fechaContratacion" class="form-label">Fecha de Contratación</label>
+                            <input type="date" class="form-control" id="fechaContratacion">
+                            <div class="error-message" id="error-fechaContratacion"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="puesto" class="form-label">Puesto *</label>
+                            <input type="text" class="form-control" id="puesto" required>
+                            <div class="error-message" id="error-puesto"></div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="salario" class="form-label">Salario *</label>
+                            <input type="number" step="0.01" class="form-control" id="salario" required>
+                            <div class="error-message" id="error-salario"></div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="estado" class="form-label">Estado *</label>
+                            <select class="form-control" id="estado" required>
+                                <option value="">Seleccione...</option>
+                                <option value="Activo">Activo</option>
+                                <option value="Inactivo">Inactivo</option>
+                            </select>
+                            <div class="error-message" id="error-estado"></div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="guardarEmpleado()">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let modalInstance;
+    let empleadosData = [];
+
+    document.addEventListener('DOMContentLoaded', () => {
+        modalInstance = new bootstrap.Modal(document.getElementById('modalRegistro'));
+        cargarEstadisticas();
+        cargarEmpleados();
+        cargarPuestos();
+
+        // Manejar filtros
+        document.getElementById('form-filtros').addEventListener('submit', (e) => {
+            e.preventDefault();
+            aplicarFiltros();
+        });
+    });
+
+    // Cargar estadísticas
+    function cargarEstadisticas() {
+        fetch('/api/empleados/estadisticas')
+            .then(response => response.json())
+            .then(data => {
+                document.getElementById('total-empleados').innerText = data.totalEmpleados || 0;
+                document.getElementById('promedio-salarios').innerText =
+                    data.promedioSalarios ? `$${data.promedioSalarios.toFixed(2)}` : '$0.00';
+                document.getElementById('antiguedad-promedio').innerText =
+                    data.antiguedadPromedioAnios ? `${data.antiguedadPromedioAnios} años` : '0 años';
+
+                // Contar activos
+                if (data.conteoPorEstado) {
+                    const activos = data.conteoPorEstado.find(e => e[0] === 'Activo');
+                    document.getElementById('empleados-activos').innerText = activos ? activos[1] : 0;
+                }
+            })
+            .catch(error => {
+                console.error('Error al cargar estadísticas:', error);
+                mostrarAlerta('Error al cargar las estadísticas', 'danger');
+            });
+    }
+
+    // Cargar empleados
+    function cargarEmpleados() {
+        fetch('/api/empleados')
+            .then(response => response.json())
+            .then(data => {
+                empleadosData = data;
+                mostrarEmpleados(data);
+            })
+            .catch(error => {
+                console.error('Error al cargar empleados:', error);
+                document.getElementById('tabla-empleados-body').innerHTML =
+                    '<tr><td colspan="7" class="text-center text-danger">Error al cargar datos</td></tr>';
+            });
+    }
+
+    // Mostrar empleados en tabla
+    function mostrarEmpleados(empleados) {
+        const tbody = document.getElementById('tabla-empleados-body');
+
+        if (empleados.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">No hay empleados registrados</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = empleados.map(emp => `
+            <tr>
+                <td>${emp.id_empleado}</td>
+                <td>${emp.nombre} ${emp.apellido}</td>
+                <td>${emp.dui}</td>
+                <td>${emp.puesto}</td>
+                <td>$${emp.salario.toFixed(2)}</td>
+                <td><span class="badge bg-${emp.estado === 'Activo' ? 'success' : 'secondary'}">${emp.estado}</span></td>
+                <td>
+                    <button class="btn btn-sm btn-warning" onclick="editarEmpleado(${emp.id_empleado})">Editar</button>
+                    <button class="btn btn-sm btn-danger" onclick="eliminarEmpleado(${emp.id_empleado})">Eliminar</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    // Cargar puestos para el filtro
+    function cargarPuestos() {
+        fetch('/api/empleados')
+            .then(response => response.json())
+            .then(data => {
+                const puestos = [...new Set(data.map(e => e.puesto))];
+                const select = document.getElementById('filtroPuesto');
+                puestos.forEach(puesto => {
+                    const option = document.createElement('option');
+                    option.value = puesto;
+                    option.textContent = puesto;
+                    select.appendChild(option);
+                });
+            });
+    }
+
+    // Aplicar filtros
+    function aplicarFiltros() {
+        const puesto = document.getElementById('filtroPuesto').value;
+        const estado = document.getElementById('filtroEstado').value;
+
+        let url = '/api/empleados/filtrar?';
+        if (puesto) url += `puesto=${encodeURIComponent(puesto)}&`;
+        if (estado) url += `estado=${encodeURIComponent(estado)}&`;
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => mostrarEmpleados(data))
+            .catch(error => console.error('Error al filtrar:', error));
+    }
+
+    // Limpiar filtros
+    function limpiarFiltros() {
+        document.getElementById('filtroPuesto').value = '';
+        document.getElementById('filtroEstado').value = '';
+        cargarEmpleados();
+    }
+
+    // Abrir modal para nuevo empleado
+    function abrirModalNuevo() {
+        document.getElementById('modalTitulo').innerText = 'Registrar Nuevo Empleado';
+        document.getElementById('form-empleado').reset();
+        document.getElementById('empleado-id').value = '';
+        limpiarErrores();
+        modalInstance.show();
+    }
+
+    // Editar empleado
+    function editarEmpleado(id) {
+        const empleado = empleadosData.find(e => e.id_empleado === id);
+        if (!empleado) return;
+
+        document.getElementById('modalTitulo').innerText = 'Editar Empleado';
+        document.getElementById('empleado-id').value = empleado.id_empleado;
+        document.getElementById('nombre').value = empleado.nombre;
+        document.getElementById('apellido').value = empleado.apellido;
+        document.getElementById('dui').value = empleado.dui;
+        document.getElementById('telefono').value = empleado.telefono || '';
+        document.getElementById('correo').value = empleado.correo;
+        document.getElementById('direccion').value = empleado.direccion || '';
+        document.getElementById('fechaContratacion').value = empleado.fechaContratacion || '';
+        document.getElementById('puesto').value = empleado.puesto;
+        document.getElementById('salario').value = empleado.salario;
+        document.getElementById('estado').value = empleado.estado;
+
+        limpiarErrores();
+        modalInstance.show();
+    }
+
+    // Guardar empleado
+    function guardarEmpleado() {
+        limpiarErrores();
+
+        const id = document.getElementById('empleado-id').value;
+        const empleado = {
+            nombre: document.getElementById('nombre').value,
+            apellido: document.getElementById('apellido').value,
+            dui: document.getElementById('dui').value,
+            telefono: document.getElementById('telefono').value,
+            correo: document.getElementById('correo').value,
+            direccion: document.getElementById('direccion').value,
+            fechaContratacion: document.getElementById('fechaContratacion').value || null,
+            puesto: document.getElementById('puesto').value,
+            salario: parseFloat(document.getElementById('salario').value),
+            estado: document.getElementById('estado').value
+        };
+
+        const url = id ? `/api/empleados/${id}` : '/api/empleados';
+        const method = id ? 'PUT' : 'POST';
+
+        fetch(url, {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(empleado)
+        })
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(err => { throw err; });
+                }
+                return response.json();
+            })
+            .then(() => {
+                modalInstance.hide();
+                cargarEmpleados();
+                cargarEstadisticas();
+                mostrarAlerta(id ? 'Empleado actualizado correctamente' : 'Empleado registrado correctamente', 'success');
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if (error.errors) {
+                    // Mostrar errores de validación
+                    Object.keys(error.errors).forEach(campo => {
+                        const errorDiv = document.getElementById(`error-${campo}`);
+                        if (errorDiv) errorDiv.innerText = error.errors[campo];
+                    });
+                } else {
+                    mostrarAlerta('Error al guardar el empleado', 'danger');
+                }
+            });
+    }
+
+    // Eliminar empleado
+    function eliminarEmpleado(id) {
+        if (!confirm('¿Está seguro de eliminar este empleado?')) return;
+
+        fetch(`/api/empleados/${id}`, { method: 'DELETE' })
+            .then(response => {
+                if (response.ok) {
+                    cargarEmpleados();
+                    cargarEstadisticas();
+                    mostrarAlerta('Empleado eliminado correctamente', 'success');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                mostrarAlerta('Error al eliminar el empleado', 'danger');
+            });
+    }
+
+    // Limpiar mensajes de error
+    function limpiarErrores() {
+        document.querySelectorAll('.error-message').forEach(el => el.innerText = '');
+    }
+
+    // Mostrar alerta
+    function mostrarAlerta(mensaje, tipo) {
+        const alertDiv = document.createElement('div');
+        alertDiv.className = `alert alert-${tipo} alert-dismissible fade show position-fixed top-0 start-50 translate-middle-x mt-3`;
+        alertDiv.style.zIndex = '9999';
+        alertDiv.innerHTML = `
+            ${mensaje}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        `;
+        document.body.appendChild(alertDiv);
+        setTimeout(() => alertDiv.remove(), 3000);
+    }
+</script>
+</body>
+</html>
